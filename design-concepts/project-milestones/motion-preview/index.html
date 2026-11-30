@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <script src="assets/gsap.min.js"></script>
+  <style>
+    @font-face{font-family:PDCInter;src:url("assets/InterVariable.woff2") format("woff2");font-weight:100 900}
+    *{box-sizing:border-box}
+    html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fafafa;font-family:PDCInter,Arial,sans-serif;color:#0b1220}
+    #root{position:relative;width:1920px;height:1080px;overflow:hidden}
+    .nav{height:80px;background:#fff;border-bottom:1px solid #edf0f4;display:flex;align-items:center;justify-content:space-between;padding:0 52px}
+    .brand{display:flex;align-items:center;gap:15px;font-size:29px;font-weight:700}.brand img{width:43px;height:43px;object-fit:contain}
+    .navlinks{display:flex;align-items:center;gap:3px;padding:5px;border:1px solid #e9edf3;border-radius:28px;font-size:19px}.navlinks span{padding:10px 26px;border-radius:22px}.navlinks .active{background:#0b1220;color:#fff}
+    .workspace{position:absolute;left:40px;right:40px;top:101px;bottom:30px;background:#fff;border:1px solid #ebeff4;border-radius:29px;box-shadow:0 18px 50px -35px #0b12202e;overflow:hidden}
+    .toolbar{position:relative;z-index:10;height:107px;display:flex;align-items:center;justify-content:space-between;padding:0 35px;background:#fff;border-bottom:1px solid #e9edf3}
+    .filters,.tools{display:flex;align-items:center;gap:11px}.filter,.date,.switch{height:51px;border:1px solid #e3e9f0;border-radius:13px;background:#f9fafc;display:flex;align-items:center;padding:0 19px;font-size:18px;white-space:nowrap}
+    .filter.on{background:#eef3fa;color:#1e3555;font-weight:650}.filter{color:#536175}.date{position:relative;width:210px;background:#fff;color:#0066ff;font-weight:700;gap:14px}.date .new{position:absolute;left:51px;opacity:0}.date .caret{margin-left:auto;color:#536175}
+    .switch{padding:5px;gap:2px}.switch span{padding:10px 20px;border-radius:10px}.switch .on{background:#0b1220;color:#fff}
+    .menu{position:absolute;right:305px;top:84px;width:235px;background:#fff;border:1px solid #e3e8ef;border-radius:16px;padding:10px;box-shadow:0 20px 45px #0b122029;opacity:0;z-index:30;font-size:18px}.menu div{padding:10px 12px;border-radius:9px}.menu .selected{background:#edf4ff;color:#005ce7;font-weight:700}
+    .stage{position:absolute;left:0;right:0;top:107px;bottom:0;overflow:hidden;perspective:1050px;background:radial-gradient(circle at 50% 50%,#f4f8ff 0%,#fff 60%)}
+    #world{position:absolute;left:0;top:0;width:3100px;height:740px;transform-origin:955px 370px;transform-style:preserve-3d;will-change:transform}
+    .floor{position:absolute;top:296px;left:50px;width:3050px;height:154px;background:linear-gradient(180deg,#fff0,#e7f0ff94 45%,#f5f9ffb0 56%,#fff0);transform:translateZ(-18px)}
+    .road{position:absolute;top:367px;left:110px;width:2990px;height:5px;background:linear-gradient(90deg,#b6d0fb,#0066ff,#a7c7fb);border-radius:10px;box-shadow:0 8px 20px #0066ff2b;transform:translateZ(8px)}
+    .road:after{content:"";position:absolute;right:0;top:-7px;border-left:18px solid #8cb9ff;border-top:10px solid transparent;border-bottom:10px solid transparent}
+    .tick{position:absolute;top:300px;width:1px;height:148px;background:#bad0f3;opacity:.55}
+    .node{position:absolute;top:326px;width:86px;height:86px;display:grid;place-items:center;border:2px solid #9fc2ff;border-radius:50%;background:#fff;color:#005ce8;font-size:29px;font-weight:750;box-shadow:0 12px 22px #0b12201b;transform:translateZ(26px)}
+    .node small{position:absolute;top:102px;left:50%;transform:translateX(-50%);padding:9px 15px;border-radius:10px;background:#eaf2ff;color:#164b93;font-size:18px;white-space:nowrap}
+    .n1{left:420px}.n2{left:1410px}.n3{left:2400px}
+    .stem{position:absolute;width:2px;height:50px;background:#9fc3f8;transform:translateZ(10px)}.s1{left:462px;top:278px}.s2{left:1452px;top:409px}.s3{left:2442px;top:278px}
+    .card{position:absolute;width:610px;height:268px;padding:23px 27px;border:1px solid #e1e8f1;border-radius:22px;background:radial-gradient(circle at 100% 0%,#e6f0ff 0%,#fff 32%);box-shadow:0 24px 40px -23px #14284758,0 4px 12px #14284712;transform:translateZ(52px);backface-visibility:hidden}
+    .c1{left:170px;top:20px}.c2{left:1160px;top:460px}.c3{left:2150px;top:20px}
+    .cat{display:inline-block;padding:7px 11px;border-radius:9px;background:#eef1f5;color:#586476;font-size:16px}
+    .project{font-size:35px;font-weight:760;letter-spacing:-.035em;margin:12px 0;padding-left:15px;border-left:5px solid #0066ff;line-height:1.05}
+    .meta{display:flex;gap:21px;padding-bottom:14px;border-bottom:1px solid #e8edf3;color:#5d697b;font-size:17px}.meta b{color:#1d2a40}
+    .details{display:grid;grid-template-columns:1fr 1fr;gap:21px;margin-top:15px;color:#536077;font-size:17px;line-height:1.38}.details div+div{border-left:1px solid #e7ebf2;padding-left:19px}.details b{display:block;color:#132039;font-size:18px;margin-bottom:5px}
+    .focus{position:absolute;inset:-4px;border:2px solid #0066ff;border-radius:26px;box-shadow:0 0 0 7px #0066ff12;opacity:0}
+    .halo{position:absolute;left:1360px;top:290px;width:190px;height:190px;background:#0066ff32;border-radius:50%;filter:blur(26px);opacity:0;transform:translateZ(-10px)}
+    .note{position:absolute;right:34px;bottom:23px;padding:10px 15px;border:1px solid #e6ebf1;border-radius:11px;background:#fff;color:#536175;font-size:16px;box-shadow:0 3px 10px #0b12200a}
+  </style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="6.5" data-width="1920" data-height="1080">
+  <header class="nav"><div class="brand"><img src="assets/motorola-logo.png" alt="">项目开发大事记</div><div class="navlinks"><span class="active">Database</span><span>Function</span><span>Toolbox</span></div></header>
+  <main class="workspace">
+    <div class="toolbar"><div class="filters"><div class="filter on">All</div><div class="filter">Capacity building/enhancement</div><div class="filter">Process optimization</div><div class="filter">Others</div></div><div class="tools"><div class="date">▦ <span class="old">2026-09-18</span><span class="new">2026-10-03</span><span class="caret">⌄</span></div><div class="switch"><span class="on">Roadmap</span><span>Table / 表格</span></div></div><div class="menu"><div>2026-09-18</div><div class="selected">2026-10-03</div><div>2026-11-06</div></div></div>
+    <div class="stage" data-layout-allow-overflow><div id="world" data-layout-allow-overflow><div class="floor"></div><div class="road"></div><div class="tick" style="left:790px"></div><div class="tick" style="left:1100px"></div><div class="tick" style="left:1880px"></div><div class="tick" style="left:2200px"></div><div class="halo"></div>
+      <div class="stem s1"></div><div class="stem s2"></div><div class="stem s3"></div>
+      <div class="node n1">01<small>2026-09-18</small></div><div class="node n2">02<small>2026-10-03</small></div><div class="node n3">03<small>2026-11-06</small></div>
+      <article class="card c1" data-layout-allow-overlap><div class="cat">Capacity building/enhancement</div><div class="project">Horizon_26</div><div class="meta"><span>日期 <b>2026-09-18</b></span><span>TPM <b>王磊</b></span><span>Owner <b>李敏</b></span></div><div class="details"><div><b>问题描述</b>关键工装到货延迟，试产准备不足。</div><div><b>解决对策</b>协调供应商加急交付，启用备用工装。</div></div></article>
+      <article class="card c2"><div class="focus"></div><div class="cat">Process optimization</div><div class="project">Dallas_26</div><div class="meta"><span>日期 <b>2026-10-03</b></span><span>TPM <b>陈浩</b></span><span>Owner <b>张悦</b></span></div><div class="details"><div><b>问题描述</b>重复检验环节拖长交付周期。</div><div><b>解决对策</b>合并检验项，更新 SOP，缩短审批时间。</div></div></article>
+      <article class="card c3"><div class="cat">Others</div><div class="project">Fuji_26</div><div class="meta"><span>日期 <b>2026-11-06</b></span><span>TPM <b>刘洋</b></span><span>Owner <b>周娜</b></span></div><div class="details"><div><b>问题描述</b>客户新增外观细节要求。</div><div><b>解决对策</b>完成设计调整与样机验证。</div></div></article>
+    </div></div>
+    <div class="note">按日期定位 Roadmap</div>
+  </main>
+</div>
+<script>
+  window.__timelines=window.__timelines||{};
+  const tl=gsap.timeline({paused:true});
+  tl.from('.workspace',{opacity:0,y:15,duration:.55,ease:'power3.out'},.15);
+  tl.from('#world',{opacity:0,duration:.6,ease:'sine.out'},.30);
+  tl.to('.menu',{opacity:1,y:6,duration:.23,ease:'power2.out'},.87);
+  tl.to('.menu',{opacity:0,y:-5,duration:.2,ease:'power2.in'},1.50);
+  tl.to('.date .old',{opacity:0,y:-6,duration:.17,ease:'power2.in'},1.54);
+  tl.to('.date .new',{opacity:1,y:0,duration:.22,ease:'power3.out'},1.64);
+  tl.to('#world',{rotationX:55,rotationY:-16,z:80,x:-210,scale:1.16,duration:.58,ease:'power2.inOut'},1.72);
+  tl.to('#world',{x:-690,z:190,scale:1.32,duration:.77,ease:'power2.inOut'},2.32);
+  tl.to('.c1,.c3',{opacity:.24,duration:.42,ease:'sine.inOut'},2.34);
+  tl.to('.halo',{opacity:1,scale:1.45,duration:.55,ease:'power2.out'},2.52);
+  tl.to('#world',{rotationX:0,rotationY:0,z:0,x:-560,scale:1,duration:.86,ease:'power3.out'},3.12);
+  tl.to('.c1,.c3',{opacity:1,duration:.46,ease:'sine.out'},3.50);
+  tl.to('.halo',{opacity:0,duration:.4,ease:'sine.out'},3.60);
+  tl.to('.focus',{opacity:1,duration:.35,ease:'power2.out'},3.75);
+  window.__timelines.main=tl;
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# 密钥/本地配置——不提交
+reasonix.toml
+.env
+.env.local
+.tools/
+
+# 运行时状态/机器特定
+.reasonix/
+.DS_Store
+
+# 依赖与构建产物
+node_modules/
+.next/
+out/
+
+# 本机辅助文件(与项目代码无关)
+setup-reasonix-sync.sh
+reasonix-gitignore.template

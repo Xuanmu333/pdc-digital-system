@@ -1,0 +1,52 @@
+.nr-overview{padding:22px 0;border-bottom:1px solid #e8ecf1;color:#1d2737;font-variant-numeric:tabular-nums}
+.nr-overview-heading,.nr-panel h3,.nr-legend div,.nr-legend dt,.nr-sources dd{display:flex;align-items:center}
+.nr-overview-heading{justify-content:space-between;gap:12px;margin-bottom:12px}
+.nr-overview-heading h2{font-size:16px;font-weight:650;letter-spacing:-.025em}
+.nr-overview-heading span,.nr-period{font-size:12px;color:#617084}
+.nr-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.nr-panel{min-width:0;padding:19px clamp(14px,1.5vw,25px);border:1px solid #e2e7ed;border-radius:18px;background:#fff;box-shadow:0 4px 14px -10px #23334c24}
+.nr-panel h3{gap:8px;font-size:14px;font-weight:650;letter-spacing:-.015em}
+.nr-panel h3 svg{color:#52657e}
+.nr-period{margin-top:4px}
+.nr-fiscal{background:linear-gradient(135deg,#f5f8fd,#fff)}
+.nr-total{margin:8px 0 0;font-size:clamp(36px,3vw,48px);line-height:1.15;letter-spacing:-.055em;font-weight:550}
+.nr-total span{font-size:12px;font-weight:450;letter-spacing:normal;color:#586a81}
+.nr-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin-top:7px}
+.nr-month{text-align:center;font-size:10px;color:#637186}
+.nr-month-track{height:64px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:1px solid #dce4ee}
+.nr-month-track b{font-size:10px;line-height:16px;font-weight:500}
+.nr-month-track i{height:var(--nr-height);width:64%;max-width:21px;background:#a2bbd9;border-radius:4px 4px 0 0}
+.nr-month[data-current=true]{color:#235eab;font-weight:650}
+.nr-month[data-current=true] i{background:#3777c7}
+.nr-month>span{display:block;margin-top:4px}
+.nr-status-body{display:flex;align-items:center;gap:clamp(14px,2vw,30px);margin-top:19px}
+.nr-ring{position:relative;flex:none;width:clamp(92px,9vw,140px);aspect-ratio:1;border-radius:50%;background:#ebeff4;display:grid;place-items:center}
+.nr-ring svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nr-ring circle{stroke-dasharray:var(--nr-share) 100;stroke-dashoffset:var(--nr-offset)}
+.nr-ring>div{width:77%;aspect-ratio:1;border-radius:50%;background:white;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.nr-ring strong{font-size:clamp(26px,2.4vw,38px);line-height:1.05;letter-spacing:-.055em;font-weight:550}
+.nr-ring span{font-size:10px;color:#64748b}
+.nr-legend{flex:1;display:grid;gap:6px}
+.nr-legend div{justify-content:space-between;gap:5px}
+.nr-legend dt,.nr-sources dt{font-size:12px;color:#536075}
+.nr-legend dt{gap:7px}.nr-legend i{width:7px;height:7px;flex:none;border-radius:50%}
+.nr-legend dd,.nr-sources strong{font-size:13px;font-weight:600}
+.nr-sources{display:grid;gap:6px;margin-top:14px}
+.nr-sources>div{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center}
+.nr-sources dd{gap:10px}.nr-sources strong{min-width:2ch;text-align:right}
+.nr-rail{flex:1;height:6px;border-radius:8px;background:#edf0f4;overflow:hidden}
+.nr-rail i{display:block;height:100%;transform:scaleX(var(--nr-ratio));transform-origin:left;border-radius:inherit;background:#7197c5}
+.nr-sources [data-missing=true] .nr-rail i{background:repeating-linear-gradient(115deg,#abb3be 0 3px,#e0e4e9 3px 5px)}
+@media(min-width:700px) and (max-width:1079px){.nr-charts{grid-template-columns:repeat(2,minmax(0,1fr))}.nr-fiscal{grid-column:1/-1}}
+@media(max-width:699px){.nr-charts{grid-template-columns:minmax(0,1fr)}.nr-panel{padding:16px}.nr-status-body{gap:24px}}
+@media(prefers-reduced-motion:no-preference){
+  .nr-overview{--nr-ease:cubic-bezier(.22,.72,.23,1)}
+  .nr-month-track i{transition:height .55s var(--nr-ease) calc(var(--nr-order)*20ms)}
+  .nr-ring circle{transition:stroke-dasharray .8s var(--nr-ease),stroke-dashoffset .8s var(--nr-ease)}
+  .nr-rail i{transition:transform .6s var(--nr-ease) calc(var(--nr-order)*30ms)}
+  @starting-style{
+    .nr-month-track i{height:0}
+    .nr-ring circle{stroke-dasharray:0 100;stroke-dashoffset:0}
+    .nr-rail i{transform:scaleX(0)}
+  }
+}

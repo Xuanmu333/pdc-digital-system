@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import {test,after} from 'node:test';
+import {registerHooks} from 'node:module';
+import {existsSync,readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import ts from 'typescript';
+import {JSDOM} from 'jsdom';
+import {act,createElement} from 'react';
+
+const dom=new JSDOM('<!doctype html><html><body></body></html>',{url:'https://test.invalid',pretendToBeVisual:true});
+for(const name of ['window','document','navigator','Element','HTMLElement','HTMLInputElement','HTMLTextAreaElement','SVGElement','Node','Event','MouseEvent','KeyboardEvent','DOMException'])Object.defineProperty(globalThis,name,{value:dom.window[name],configurable:true});
+globalThis.requestAnimationFrame=dom.window.requestAnimationFrame.bind(dom.window);globalThis.cancelAnimationFrame=dom.window.cancelAnimationFrame.bind(dom.window);globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+globalThis.ResizeObserver=class{observe(){}disconnect(){}};
+window.matchMedia=()=>({matches:true,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){}});
+const source=new URL('../src/',import.meta.url);
+const hook=registerHooks({resolve(s,c,next){if(s.startsWith('@/')||s.startsWith('.')&&c.parentURL?.startsWith(source.href)){const file=s.startsWith('@/')?new URL(s.slice(2),source):new URL(s,c.parentURL);for(const ext of['','.tsx','.ts'])if(existsSync(fileURLToPath(file)+ext))return next(file.href+ext,c);}return next(s,c);},load(url,c,next){if(url.startsWith(source.href)&&url.endsWith('.tsx'))return{format:'module',shortCircuit:true,source:ts.transpileModule(readFileSync(new URL(url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX}}).outputText};return next(url,c);}});
+const{default:Workspace}=await import('../src/components/FunctionDataWorkspace.tsx');hook.deregister();
+const{createRoot}=await import('react-dom/client');
+after(()=>dom.window.close());
+const click=async el=>{assert.ok(el);await act(async()=>{el.focus();el.click();});};
+const type=async(el,value)=>act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));});
+test('Phone WWAN and WLAN/GPS get independent charts with shared filters; Basic Information and editing remain intact',async()=>{
+ const previousFetch=globalThis.fetch,container=document.createElement('div');document.body.append(container);const root=createRoot(container);let reads=0;
+ const headers=['Project','Top keepout','Bottom keepout','LB Average TRP','LB Average TIS','MHB Average TRP','MHB Average TIS','UHB Average TRP','UHB Average TIS','WiFi2.4G Average 11b, 11M TRP','WiFi2.4G Average 11b, 11M TIS','WiFi5G Average 11a, 6M TRP','WiFi5G Average 11a, 6M TIS','GPS only L1'];
+ globalThis.fetch=async(url,options={})=>{assert.equal(options.method,undefined,'Read-only chart interactions never write data');assert.equal(url,'/api/function-data?source=ant&category=phone');reads++;return Response.json({sheet:'Phone',headers,rows:[['Alpha','2','3','24','-94','25','-95','26','-96','21','-81','22','-82','41'],['Beta','4','5','27','-97','28','-98','29','-99','23','-83','24','-84','42']],hasHeaderRow:true,permissions:{canEdit:true},projects:[{project:'Alpha',designTeam:'NJ',productFamily:'Moto Edge',launchYear:'2026',launchDate:'2026-01'},{project:'Beta',designTeam:'SH',productFamily:'Razr',launchYear:'2027',launchDate:'2027-01'}]});};
+ const button=name=>[...container.querySelectorAll('button')].find(el=>el.textContent===name);
+ const charts=()=>[...container.querySelectorAll('[role="img"]')];
+ try{
+  await act(async()=>root.render(createElement(Workspace,{moduleLabel:'ANT',dataSource:'ant',categories:[{id:'phone',label:'Phone'},{id:'watch',label:'Watch',sourceUnavailable:true}]})));
+  assert.ok(container.textContent.includes('Top keepout'));assert.ok(container.textContent.includes('Bottom Keepout'));assert.equal(charts().length,2);
+  await click(button('WWAN Performance'));
+  assert.deepEqual([...container.querySelectorAll('h2')].map(el=>el.textContent),['LB Average','MHB Average','UHB Average']);
+  assert.deepEqual([...container.querySelectorAll('h3')].map(el=>el.textContent),headers.slice(3,9));assert.equal(charts().length,6);
+  assert.ok(charts()[1].getAttribute('aria-label').includes('Alpha -94'));assert.ok(!container.textContent.includes('column mapping is provided'));
+  const sidebar=container.querySelector('aside[aria-label="ANT filters"]');assert.ok(sidebar);
+  for(const field of['Design Team','Product Family','Launch Year'])assert.ok(sidebar.querySelector(`[aria-label="Filter ANT by ${field}"]`));
+  const search=sidebar.querySelector('[aria-label="Search ANT projects"]');await type(search,'Alpha');assert.ok(charts().every(el=>!el.getAttribute('aria-label').includes('Beta')));
+  await type(search,'');await click(sidebar.querySelector('[aria-label="Filter ANT by Product Family"]'));
+  await click([...document.querySelectorAll('[role="option"]')].find(el=>el.textContent==='Razr'));
+  await act(async()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+  assert.ok(charts().every(el=>el.getAttribute('aria-label').includes('Beta')&&!el.getAttribute('aria-label').includes('Alpha')));
+  await click(button('Remove filtered (1)'));assert.equal(charts().length,0);assert.ok(container.textContent.includes('No LB Average TIS values'));
+  await click(button('Select filtered (1)'));assert.equal(charts().length,6);
+  await click(button('Edit'));assert.equal(charts().length,0);assert.ok(container.querySelector('table'));
+  await click(button('Cancel'));assert.equal(charts().length,6);
+  await click(button('WLAN/GPS/BT Performance'));assert.equal(charts().length,5);
+  assert.deepEqual([...container.querySelectorAll('h2')].map(el=>el.textContent),['Wifi 2.4G','Wifi 5G','GPS only L1']);
+  assert.deepEqual([...container.querySelectorAll('h3')].map(el=>el.textContent),headers.slice(9));
+  assert.ok(charts()[1].getAttribute('aria-label').includes('Beta -83'));assert.ok(charts()[4].getAttribute('aria-label').includes('Beta 42'));
+  assert.ok(!container.textContent.includes('column mapping is provided'));
+  const wirelessSidebar=container.querySelector('aside[aria-label="ANT filters"]');
+  await click(wirelessSidebar.querySelector('[aria-label="Filter ANT by Product Family"]'));
+  await click([...document.querySelectorAll('[role="option"]')].find(el=>el.textContent==='Razr'));
+  await act(async()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+  assert.ok(charts().every(el=>el.getAttribute('aria-label').includes('Beta')&&!el.getAttribute('aria-label').includes('Alpha')));
+  await click(wirelessSidebar.querySelector('[aria-label="Filter ANT by Product Family"]'));
+  await click([...document.querySelectorAll('[role="option"]')].find(el=>el.textContent==='Razr'));
+  await act(async()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+  assert.ok(charts().every(el=>el.getAttribute('aria-label').includes('Alpha')&&el.getAttribute('aria-label').includes('Beta')));
+  await type(wirelessSidebar.querySelector('[aria-label="Search ANT projects"]'),'Alpha');
+  assert.ok(charts().every(el=>el.getAttribute('aria-label').includes('Alpha')&&!el.getAttribute('aria-label').includes('Beta')));
+  await click(button('Remove filtered (1)'));assert.equal(charts().length,0);assert.ok(container.textContent.includes('No GPS only L1 values'));
+  await click(button('Select filtered (1)'));assert.equal(charts().length,5);
+  await click(button('Edit'));assert.equal(charts().length,0);assert.ok(container.querySelector('table'));
+  await click(button('Cancel'));assert.equal(charts().length,5);
+  await click(button('WWAN Performance'));assert.equal(charts().length,6);
+  await click(button('ANT Basic Information'));assert.equal(charts().length,2);assert.ok(container.textContent.includes('Top keepout'));assert.equal(container.querySelector('[aria-label="ANT Phone WWAN charts"]'),null);
+  await click(button('Watch'));assert.ok(container.textContent.includes('Watch data source pending'));assert.equal(charts().length,0);assert.equal(reads,1,'Changing sections and filters reuses the loaded data');
+ }finally{await act(async()=>root.unmount());container.remove();globalThis.fetch=previousFetch;}
+});
+
+test('Premium uses the same sidebar for distance and shape-specific measurements without rereading the sheet',async()=>{
+ const container=document.createElement('div'); document.body.append(container);
+ const root=createRoot(container),previous=globalThis.fetch;let reads=0;
+ const headers=['Project','NFC Shape','NFC Length (mm)','NFC Width (mm)','NFC Area (mm²)','UWB Ranging Distance(m)','NFC Diameter (mm)'];
+ const rows=[['A','Circle','','','999','22','55'],['B','Rectangle','29','31','','',''],['C','C-shaped','21','','888','20',''],['D','Irregular','','','745','',''],['E','','','','','','']];
+ globalThis.fetch=async()=>{reads++;return Response.json({headers,rows,hasHeaderRow:true,permissions:{canEdit:false},projects:[]});};
+ try {
+  await act(async()=>root.render(createElement(Workspace,{moduleLabel:'ANT',dataSource:'ant',categories:[{id:'phone',label:'Phone'}]})));
+  const button=text=>[...container.querySelectorAll('button')].find(b=>b.textContent===text);
+  await click(button('Premium Technology'));
+  assert.deepEqual([...container.querySelectorAll('h2')].map(h=>h.textContent),['UWB','NFC']);
+  const region=name=>container.querySelector('section[aria-label="'+name+'"]');
+  assert.match(region('UWB').querySelector('[role=img]').getAttribute('aria-label'),/A 22; C 20/);
+  assert.match(region('Circle').textContent,/Diameter55 mm/);
+  assert.match(region('Rectangle').textContent,/Length29 mmWidth31 mm/);
+  assert.match(region('C-shaped').textContent,/Length21 mmWidthNot reported/);
+  assert.match(region('Irregular').textContent,/Area745 mm²/);
+  assert.doesNotMatch(region('NFC').textContent,/888|999/);
+  await type(container.querySelector('[aria-label="Search ANT projects"]'),'D');
+  assert.match(region('UWB').textContent,/No UWB/);assert.ok(!region('Rectangle')&&region('Irregular'));
+  await click(button('Remove filtered (1)'));assert.match(region('NFC').textContent,/No NFC shapes/);
+  await click(button('Select filtered (1)'));assert.ok(region('Irregular'));assert.equal(reads,1);
+ }finally{await act(async()=>root.unmount());container.remove();globalThis.fetch=previous;}
+});

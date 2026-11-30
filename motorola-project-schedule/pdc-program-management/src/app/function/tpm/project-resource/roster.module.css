@@ -1,0 +1,40 @@
+.canvas {
+  container-type: inline-size;
+  background: linear-gradient(155deg,#f8fafd 0%,#fafbfc 42%,#fff 90%);
+}
+.eyebrow { color:#64758d; font-size:.65rem; font-weight:650; letter-spacing:.14em; text-transform:uppercase; }
+.schedule,.team {
+  min-width:0; border:1px solid #e3e8ed; border-radius:20px; background:#fff;
+  box-shadow:0 12px 32px -26px #475a71;
+}
+.schedule { margin:20px 0; padding:16px 20px; }
+.schedule h3,.team header { display:flex; align-items:center; gap:9px; }
+.schedule h3 { font-size:.82rem; font-weight:600; color:#34445c; }
+.schedule h3 span,.team header span { font-size:.7rem; font-weight:550; color:#57677d; border-radius:999px; background:#f2f5f8; padding:2px 8px; }
+.schedule dl { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:14px; }
+.schedule dl div { padding-inline:18px; border-inline-start:1px solid #e5eaf0; }
+.schedule dl div:first-child { padding-inline-start:0; border:0; }
+.schedule dt,.team dt { font-size:.76rem; color:#637189; }
+.schedule dd { min-height:1.4rem; margin-top:4px; font-size:.96rem; font-weight:600; font-variant-numeric:tabular-nums; }
+.teams { display:grid; gap:16px; align-items:start; }
+.team header { padding:16px 20px; border-bottom:1px solid #e9edf2; }
+.team header i { display:grid; place-items:center; width:34px; height:34px; border-radius:11px; background:#ecf2fb; color:#416796; }
+.team:nth-child(2) header i { background:#f1f0f6; color:#645e7c; }
+.team h3 { color:#1b273b; font-size:1.1rem; font-weight:650; letter-spacing:-.025em; }
+.team header span { margin-inline-start:auto; }
+.team dl { display:grid; column-gap:26px; padding:2px 20px 12px; }
+.team dl div { padding-block:11px; border-bottom:1px solid #eff1f3; }
+.team dd { margin-top:3px; color:#273951; font-size:.87rem; font-weight:550; white-space:pre-wrap; overflow-wrap:anywhere; }
+@container (min-width: 440px) { .team dl { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container (min-width: 720px) {
+  .teams { grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); }
+  .team:nth-child(2) dl { grid-template-columns:1fr; }
+}
+@container (min-width: 1200px) {
+  .team:first-child dl { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .team:nth-child(2) dl { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container (max-width: 480px) {
+  .schedule dl { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:10px; }
+  .schedule dl div:nth-child(odd) { padding-inline-start:0; border:0; }
+}

@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDC Program Management — Motorola Enterprise Platform</title>
+<link rel="icon" type="image/png" href="favicon-32.png">
+<meta name="description" content="Unified Digital Platform for Project Management, Resource Planning, Portfolio Tracking and AI Insights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     Design tokens
+     ============================================================ */
+  :root {
+    --white:        #FFFFFF;
+    --cloud:        #EAF2FF;   /* secondary */
+    --motorola:     #0066FF;   /* Motorola Blue accent */
+    --ink:          #0B1220;   /* near-black text */
+    --ink-soft:     #4A5A74;   /* secondary text */
+    --line:         rgba(11, 18, 32, .08);
+    --font:         "Inter", -apple-system, BlinkMacSystemFont,
+                    "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--white) 0%, var(--cloud) 100%);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ============================================================
+     Background video — right-anchored, kept very subtle
+     ============================================================ */
+  .video-stage {
+    position: fixed;
+    top: 0; right: 0;
+    width: 64%;                 /* 登录前/后都是 64%,右侧视频区,边界位置统一 */
+    height: 100%;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+  }
+  /* 登录后:保持 64% 一致 */
+  .logged-in .video-stage {
+    width: 64%;
+  }
+  .video-stage video {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    opacity: .20;               /* 10%–25% band, chosen .20 */
+    filter: saturate(.85) contrast(1.02);
+  }
+  /* Soft feathering so the video melts into the left white space */
+  .video-stage::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg,
+      var(--white)            0%,
+      rgba(255,255,255,.86)  22%,
+      rgba(255,255,255,.42)  46%,
+      rgba(255,255,255,.05)  72%,
+      rgba(255,255,255,0)   100%);
+  }
+
+  /* ============================================================
+     Layout shell
+     ============================================================ */
+  .page {
+    position: relative;
+    z-index: 1;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ============================================================
+     Top navigation
+     ============================================================ */
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 26px 64px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .brand .logo {
+    width: 30px; height: 30px;
+    display: grid; place-items: center;
+  }
+  .brand .wordmark {
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: .06em;
+    text-transform: lowercase;
+  }
+
+  /* ============================================================
+     顶部导航:Database / Function / Toolbox(与 roadmap TopNav 一致)
+     ============================================================ */
+  .lnd-nav {
+    position: absolute;
+    right: 1%;
+  }
+  .lnd-nav-groups {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(11, 18, 32, .07);
+    background: rgba(255, 255, 255, .70);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .lnd-nav-group {
+    position: relative;
+    z-index: 1;
+  }
+  .lnd-nav-pill {
+    position: absolute;
+    z-index: 0;
+    left: 0;
+    top: 2px;
+    height: calc(100% - 4px);
+    width: 0;
+    border-radius: 999px;
+    background: var(--ink);
+    pointer-events: none;
+    transform: translateX(0);
+    transition: transform .36s cubic-bezier(.22, 1, .36, 1), width .36s cubic-bezier(.22, 1, .36, 1);
+    will-change: transform, width;
+  }
+  .lnd-nav-btn {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color .15s ease;
+    text-decoration: none;
+  }
+  .lnd-nav-btn:hover {
+    background: transparent;
+  }
+  .lnd-nav-badge {
+    position: absolute;
+    z-index: 3;
+    top: 1px;
+    right: 1px;
+    display: grid;
+    min-width: 17px;
+    height: 17px;
+    place-items: center;
+    padding: 0 4px;
+    transform: translate(28%, -28%);
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: #E5484D;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .lnd-nav-btn.pill-target,
+  .lnd-nav-group.open .lnd-nav-btn {
+    color: #fff;
+  }
+  .lnd-nav-home {
+    color: var(--ink);
+  }
+  .lnd-nav-home:hover { background: transparent; }
+  .lnd-nav-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-6px);
+    min-width: 190px;
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid rgba(11, 18, 32, .08);
+    box-shadow: 0 18px 50px -12px rgba(11, 18, 32, .18);
+    padding: 6px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .16s ease, transform .16s ease, visibility .16s;
+    z-index: 50;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lnd-nav-pill { transition: none; }
+  }
+  .lnd-nav-group.open .lnd-nav-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+  }
+  .lnd-nav-group.open .lnd-nav-menu::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 100%;
+    height: 10px;
+  }
+  .lnd-nav-menu a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    color: #3d4a63;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .15s ease, color .15s ease;
+  }
+  .lnd-nav-menu a:hover {
+    background: rgba(0, 102, 255, .06);
+    color: #0a4bd1;
+  }
+
+  /* ============================================================
+     Hero — left content block
+     ============================================================ */
+  .hero {
+    position: absolute;
+    left: 8%;
+    top: 50%;
+    transform: translateY(-50%);
+    max-width: 640px;
+  }
+  .hero-left {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .eyebrow {
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: .34em;
+    color: var(--motorola);
+    text-transform: uppercase;
+    margin-bottom: 28px;
+  }
+
+  /* 本地 Inter Variable 可变字体(动态字重效果依赖 wght 轴) */
+  @font-face {
+    font-family: "InterVariable";
+    src: url("fonts/InterVariable.woff2") format("woff2-variations");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  /* 动态字重标题(Dynamic Weight) */
+  .title {
+    font-family: "InterVariable", "Inter", -apple-system, sans-serif;
+    font-size: 52px;
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    color: var(--ink);
+    white-space: nowrap;
+    min-height: 1.1em;
+  }
+  .title .wt-letter { display: inline-block; }
+
+  .description {
+    margin-top: 14px;
+    font-size: 15.5px;
+    font-weight: 300;
+    line-height: 1.65;
+    color: #7A88A0;
+    max-width: 470px;
+  }
+
+  .actions {
+    display: flex;
+    gap: 16px;
+    margin-top: 44px;
+    width: min(100%, 376px);
+  }
+  .actions .btn {
+    box-sizing: border-box;
+    flex: 0 0 180px;
+    width: 180px;
+    max-width: 180px;
+    text-align: center;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  .actions form {
+    flex: 0 0 180px;
+  }
+  .actions form .btn {
+    width: 100%;
+    display: block;
+  }
+  .actions .btn-account {
+    box-sizing: border-box;
+    flex: 0 0 180px;
+    width: 180px;
+    min-width: 0;
+    max-width: 180px;
+    padding-left: 12px;
+    padding-right: 12px;
+    font-size: 14px;
+  }
+  .btn {
+    font-family: var(--font);
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: .01em;
+    padding: 15px 36px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-decoration: none;
+    max-width: 280px;             /* 登录后显示邮箱时防止溢出 */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: transform .2s ease, box-shadow .2s ease,
+                background-color .2s ease, color .2s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary {
+    background: var(--ink);
+    color: var(--white);
+    border: 1px solid var(--ink);
+  }
+  .btn-primary:hover { box-shadow: 0 12px 28px rgba(11,18,32,.18); }
+  .btn-secondary {
+    background: var(--white);
+    color: var(--ink);
+    border: 1px solid var(--ink);
+  }
+  .btn-secondary:hover { background: #F7FAFF; }
+
+  /* ============================================================
+     登录权限提示(内嵌,不出首页,不弹 alert)
+     ============================================================ */
+  .login-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 22px;
+    max-width: 480px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: rgba(254, 243, 199, .85);
+    border: 1px solid rgba(217, 119, 6, .35);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .login-notice[hidden] { display: none; }
+  .login-notice__icon {
+    flex: 0 0 auto;
+    width: 22px; height: 22px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: #D97706;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: var(--font);
+  }
+  .login-notice__text {
+    color: #78350F;
+    font-size: 13.5px;
+    line-height: 1.55;
+    font-weight: 500;
+    font-family: var(--font);
+  }
+  .login-notice__text code {
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 12.5px;
+    padding: 1px 6px;
+    background: rgba(120, 53, 15, .12);
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+
+  /* ============================================================
+     Request Access modal (plain white — no backdrop blur)
+     ============================================================ */
+  .modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; }
+  .modal[hidden] { display: none; }
+  .modal-backdrop { position: absolute; inset: 0; background: rgba(11,18,32,.35); }
+  .modal-card {
+    position: relative;
+    background: var(--white);
+    border-radius: 20px;
+    padding: 24px 30px;
+    width: 920px;
+    max-width: 94vw;
+    max-height: 92vh;
+    overflow-y: auto;
+    box-shadow: 0 30px 80px rgba(11,18,32,.18);
+  }
+  .modal-close {
+    position: absolute; top: 14px; right: 16px;
+    border: 0; background: none;
+    font-size: 22px; line-height: 1;
+    cursor: pointer; color: #7A88A0;
+  }
+  .modal-close:hover { color: var(--ink); }
+  .modal-card h2 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+  .modal-sub { font-size: 13.5px; color: #7A88A0; margin: 6px 0 12px; line-height: 1.5; }
+  .modal-card label { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink-soft); margin-bottom: 10px; }
+  .modal-card input, .modal-card textarea, .modal-card select {
+    display: block; width: 100%; margin-top: 6px;
+    padding: 10px 12px;
+    border: 1px solid rgba(11,18,32,.14);
+    border-radius: 8px;
+    font: 14px var(--font);
+    color: var(--ink); background: var(--white);
+    outline: none;
+    transition: border-color .2s ease, box-shadow .2s ease;
+  }
+  .modal-card input:focus, .modal-card textarea:focus, .modal-card select:focus {
+    border-color: var(--motorola);
+    box-shadow: 0 0 0 3px rgba(0,102,255,.10);
+  }
+  .modal-submit { width: 100%; margin-top: 6px; }
+  .modal-status { margin-top: 12px; font-size: 13px; line-height: 1.5; min-height: 18px; }
+  .modal-status.ok { color: #0E7C4A; }
+  .modal-status.err { color: #C0302E; }
+  .scope-header { display:flex; align-items:center; justify-content:space-between; margin: 8px 0 7px; }
+  .scope-header strong { font-size:12.5px; font-weight:600; color:var(--ink-soft); }
+  .scope-header span { font-size:11.5px; color:#8A93A6; }
+  .scope-package-tag { color:#53617A; font-size:10px; }
+  .scope-grid { display:block; }
+  .scope-group { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px 10px; border:1px solid rgba(11,18,32,.08); background:#F8FAFD; border-radius:13px; padding:10px; }
+  .scope-group-title { margin:0 0 5px; padding:0 3px; font-size:10.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:#8290A6; }
+  .scope-row { display:flex; min-height:34px; align-items:center; justify-content:space-between; gap:8px; border-radius:8px; padding:3px 5px; transition:background .15s ease; }
+  .scope-row + .scope-row { margin-top:1px; }
+  .scope-row.is-selected { background:#fff; box-shadow:0 1px 4px rgba(11,18,32,.07); }
+  .scope-row.is-granted { background:#F0F3F8; }
+  .scope-row.is-granted .scope-check { cursor:default; }
+  .scope-row.is-granted .scope-permission { opacity:1; }
+  .scope-row.is-granted .scope-permission button:disabled { cursor:default; }
+  .scope-check { display:flex !important; min-width:0; flex:1; align-items:center; gap:7px; margin:0 !important; cursor:pointer; }
+  .scope-check input { width:14px !important; height:14px; flex:0 0 14px; margin:0 !important; padding:0; accent-color:var(--motorola); }
+  .scope-name { min-width:0; white-space:normal; font-size:11.5px; font-weight:500; line-height:1.25; color:#34425B; }
+  .scope-permission { display:flex; flex:0 0 auto; border-radius:7px; background:#E9EDF4; padding:2px; opacity:.42; transition:opacity .15s ease; }
+  .scope-row.is-selected .scope-permission { opacity:1; }
+  .scope-permission button { border:0; border-radius:5px; background:transparent; padding:3px 5px; font:500 9.5px var(--font); color:#738098; cursor:pointer; }
+  .scope-permission button.is-active { background:#fff; color:#0B1220; box-shadow:0 1px 3px rgba(11,18,32,.12); }
+  .request-details-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 12px; margin-top:12px; }
+  .request-details-grid .reason-field { grid-column:1 / -1; }
+  .request-details-grid textarea { min-height:58px; resize:vertical; }
+  @media (max-width: 900px) {
+    .scope-group { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width: 680px) {
+    .modal-card { padding:26px 22px; }
+    .scope-group, .request-details-grid { grid-template-columns:1fr; }
+    .request-details-grid .reason-field { grid-column:auto; }
+  }
+
+  /* ============================================================
+     Motion (restrained) & reduced-motion
+     ============================================================ */
+  .fade-up { opacity: 0; transform: translateY(14px); }
+  .fade-up.is-in { opacity: 1; transform: none; transition: opacity .7s ease, transform .7s ease; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .video-stage video { animation: none !important; }
+    .fade-up { opacity: 1; transform: none; transition: none; }
+    .btn, .quick-panel .q-item { transition: none; }
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 1100px) {
+    .page { height: auto; min-height: 100vh; }
+    .video-stage { width: 100%; opacity: .8; }
+    .hero {
+      position: static;
+      transform: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 36px;
+      padding: 110px 24px 40px;
+    }
+    .hero-left { flex: none; width: 100%; max-width: 620px; }
+  }
+  @media (max-width: 1024px) {
+    .video-stage { width: 100%; opacity: .8; }
+    .title { font-size: clamp(40px, 8vw, 52px); }
+    .metrics { gap: 40px; }
+  }
+  @media (max-width: 720px) {
+    .nav { padding: 20px 24px; }
+    .hero { padding: 84px 20px 24px; }
+    .actions { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- ════════════════════════════════════════════════════════
+       Background video — full hero coverage, right-anchored
+       ════════════════════════════════════════════════════════ -->
+  <div class="video-stage" aria-hidden="true">
+    <video autoplay muted loop playsinline preload="auto">
+      <source src="video/digital-earth.mp4?v=4" type="video/mp4">
+    </video>
+  </div>
+
+  <div class="page">
+
+    <!-- ════════════ Top navigation ════════════ -->
+    <nav class="nav">
+      <a class="brand" href="#" aria-label="Motorola">
+        <span class="logo">
+          <img src="motorola-logo.png" alt="Motorola" width="30" height="30" style="object-fit:contain;">
+        </span>
+        <span class="wordmark">motorola</span>
+      </a>
+
+      <!-- 顶部导航:Home / Database / Function / Toolbox -->
+      <div class="lnd-nav" role="navigation" aria-label="Primary">
+        <div class="lnd-nav-groups" id="lnd-nav-groups">
+          <span class="lnd-nav-pill" id="lnd-nav-pill" aria-hidden="true"></span>
+          <a class="lnd-nav-btn lnd-nav-home" href="/pdc-landing.html">Home</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ════════════ Hero ════════════ -->
+    <main class="hero">
+      <div class="hero-left">
+        <p class="eyebrow fade-up">Welcome to Digital System</p>
+
+        <!-- PDC Program Management 动态字重标题(光标靠近字母加粗) -->
+        <div class="title" id="weight-title" aria-label="PDC Program Management"></div>
+
+        <p class="description fade-up">
+          Connect projects, teams, roadmaps and business decisions through one
+          intelligent enterprise platform.
+        </p>
+
+        <div class="actions fade-up">
+          <!-- NextAuth v5:signin 需 POST 提交(GET 会报 UnknownAction) -->
+          <form action="/api/auth/signin/google" method="POST" id="login-form" data-auth-form>
+            <input type="hidden" name="csrfToken" value="">
+            <input type="hidden" name="callbackUrl" value="/pdc-landing.html">
+            <button type="submit" class="btn btn-primary" id="btn-login">Login</button>
+          </form>
+          <a href="#" class="btn btn-secondary" id="btn-request">Request Access</a>
+        </div>
+
+        <!-- 登录错误/权限提示(默认隐藏,JS 根据 URL ?error= 显示) -->
+        <div id="login-notice" class="login-notice fade-up" hidden role="alert" aria-live="polite">
+          <span class="login-notice__icon" aria-hidden="true">!</span>
+          <span class="login-notice__text" id="login-notice-text"></span>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- ════════════ Request Access modal ════════════ -->
+  <div class="modal" id="request-modal" hidden>
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <button class="modal-close" id="modal-close" aria-label="Close">&times;</button>
+      <h2>Request Access</h2>
+      <p class="modal-sub">Submit your details — the administrator will review and grant access to PDC Program Management.</p>
+      <form id="request-form" novalidate>
+        <div class="scope-header">
+          <strong>Pages &amp; permissions</strong>
+          <span>Select pages or permission packages</span>
+        </div>
+        <div class="scope-grid" id="request-scopes"></div>
+        <div class="request-details-grid">
+          <label>Full Name
+            <input name="name" type="text" maxlength="100" required placeholder="Your name">
+          </label>
+          <label>Work Email
+            <input name="email" type="email" maxlength="150" required placeholder="you@motorola.com or you@lenovo.com">
+          </label>
+          <label>Department
+            <input name="department" type="text" maxlength="100" placeholder="e.g. Engineering">
+          </label>
+          <label class="reason-field">Reason
+            <textarea name="reason" maxlength="500" rows="2" required placeholder="Why do you need access?"></textarea>
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary modal-submit">Submit Request</button>
+        <p class="modal-status" id="modal-status" role="status"></p>
+      </form>
+    </div>
+  </div>
+
+<script>
+  /* ────────────────────────────────────────────────
+     Restrained behaviour: fade-in, video autoplay,
+     CSRF 预取, 登录状态(登录门控), modal.
+     ──────────────────────────────────────────────── */
+  (function () {
+    // 登录错误/权限提示(从 URL 参数 ?error= 读,不跳走,内嵌在首页)
+    (function handleLoginNotice() {
+      var p = new URLSearchParams(window.location.search);
+      var err = p.get('error');
+      if (!err) return;
+      var email = p.get('email') || '';
+      var box = document.getElementById('login-notice');
+      var txt = document.getElementById('login-notice-text');
+      if (!box || !txt) return;
+      var messages = {
+        'AccessDenied': '账号 <code>' + (email || '?') + '</code> 暂无已批准的页面权限,请提交访问申请后再试。',
+        'NoEmail': '无法从 Google 账号获取邮箱地址,请换一个 Google 账号重试。',
+        'Configuration': '服务端配置异常,请联系管理员 (code: Configuration)。',
+        'MissingCSRF': '会话已过期,请重新点击 Login 按钮 (code: MissingCSRF)。',
+        'Default': '登录失败 (code: ' + err + ')。请稍后重试。',
+      };
+      txt.innerHTML = messages[err] || messages.Default;
+      box.hidden = false;
+      // 清掉 URL 参数,避免刷新页面再次触发
+      try { window.history.replaceState({}, '', window.location.pathname); } catch (_) {}
+    })();
+
+
+    // NextAuth v5:每次登录时现场获取 CSRF cookie/token,准备好后再提交。
+    // 页面加载时异步预取会产生竞态,也可能在页面长时间打开后变成过期 token。
+    var loginForm = document.getElementById('login-form');
+    var csrfInputs = document.querySelectorAll('form[data-auth-form] input[name="csrfToken"]');
+    var csrfRequest = null;
+
+    function loadCsrfToken() {
+      if (csrfRequest) return csrfRequest;
+      csrfRequest = fetch('/api/auth/csrf', {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-store' }
+      })
+        .then(function (r) {
+          if (!r.ok) throw new Error('CSRF request failed');
+          return r.json();
+        })
+        .then(function (d) {
+          if (!d || !d.csrfToken) throw new Error('CSRF token missing');
+          csrfInputs.forEach(function (input) { input.value = d.csrfToken; });
+          csrfRequest = null;
+          return d.csrfToken;
+        })
+        .catch(function (error) {
+          csrfRequest = null;
+          throw error;
+        });
+      return csrfRequest;
+    }
+
+    if (loginForm) {
+      loginForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var button = document.getElementById('btn-login');
+        if (button) {
+          button.disabled = true;
+          button.setAttribute('aria-busy', 'true');
+        }
+        loadCsrfToken()
+          .then(function () {
+            // 调用原生 submit,避免再次触发本监听器。
+            HTMLFormElement.prototype.submit.call(loginForm);
+          })
+          .catch(function () {
+            if (button) {
+              button.disabled = false;
+              button.removeAttribute('aria-busy');
+            }
+            var box = document.getElementById('login-notice');
+            var txt = document.getElementById('login-notice-text');
+            if (box && txt) {
+              txt.textContent = '无法建立安全登录会话，请检查网络后重试。';
+              box.hidden = false;
+            }
+          });
+      });
+    }
+
+    // Login state — reflect session status on the Login button,
+    // show the card carousel only when signed in, hide Request Access
+    var loginBtn = document.getElementById('btn-login');
+    if (loginBtn) {
+      fetch('/api/auth/session', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (s) {
+          if (s && s.user && s.user.email) {
+            // 登录后:显示邮箱账号(不可点) + Access 按钮(进入系统后台)
+            var lf = document.getElementById('login-form');
+            if (lf) {
+              lf.outerHTML =
+                '<a class="btn btn-primary btn-account" style="text-align:center;pointer-events:none;" title="' +
+                s.user.email + '">' + s.user.email + '</a>';
+            }
+            // 已登录后仍保留 Request Access,方便申请其他页面或升级为编辑权限
+            document.body.classList.add('logged-in');
+            var requestForm = document.getElementById('request-form');
+            if (requestForm && requestForm.email) requestForm.email.value = s.user.email;
+            // 标题测宽(布局变化后确保不溢出)
+            if (window.__reflowTitle) window.__reflowTitle();
+            // 触发 coverflow 重新布局(卡片初始在隐藏容器中位置为 0)
+            window.dispatchEvent(new Event('resize'));
+          }
+        })
+        .catch(function (e) {
+          // session 探测失败:保持未登录布局(卡片隐藏/Request Access 显示),安全
+          if (window.console && console.warn) console.warn('session check failed:', e);
+        });
+    }
+
+    // Request Access modal — open / close / submit
+    var modal = document.getElementById('request-modal');
+    var btnReq = document.getElementById('btn-request');
+    if (modal && btnReq) {
+      var fallbackPages = [
+        ['new-requirement','New Requirement'],
+        ['roadmap','Roadmap'],['schedule','Product Status · Overview'],['schedule-hw','Product Status · HW Status'],['schedule-sw','Product Status · SW Status'],['schedule-camera','Product Status · Camera Status'],['schedule-all','Schedule'],['resource-pdi-ii','Resource · PDI&II'],['resource-pdiii','Resource · PDIII'],['resource-pdiv','Resource · PDIV'],['prototype','Prototype'],['development','Development'],['project-milestones','Key Project Events'],['manufacture-issue-list','Manufacture Issue List'],['component','Component · Details edit & add'],['function-tech-exchange','Tech Exchange'],['topic-sharing','Topic Sharing'],['fupan','Fupan'],
+        ['function-tpm','TPM Workspace'],['function-project-resource','Project Resource'],['function-odm-reviews','MTR & QBR'],['function-me','ME'],['function-bb','BB'],['function-rf','RF'],['function-ant','ANT'],['function-audio','Audio'],['function-se','SE'],
+        ['toolbox-schedule-generate','Schedule Generator'],['toolbox-automation','TPM Tools'],['toolbox-process','Process'],['toolbox-template','Template'],['toolbox-checklist','Checklist'],['toolbox-guidance','Guidance'],['toolbox-big-rule','Big Rule'],['toolbox-others','Others']
+      ];
+      var selectedScopes = {};
+      var selectedPackages = new Map();
+      var currentAccount = '';
+      var grantedPermissions = {};
+      var scopesRoot = document.getElementById('request-scopes');
+      var requestedPage = new URLSearchParams(window.location.search).get('requestPage');
+      var requestForm = document.getElementById('request-form');
+
+      function refreshScopes() {
+        var email = (requestForm.email.value || '').trim().toLowerCase();
+        var grants = email && email === currentAccount ? grantedPermissions : {};
+        scopesRoot.querySelectorAll('.scope-row[data-page]').forEach(function (row) {
+          var page = row.dataset.page;
+          var grant = grants[page];
+          var canUpgrade = grant === 'view' && !!row.querySelector('[data-permission="edit"]');
+          row.dataset.upgrade = canUpgrade ? 'true' : 'false';
+          if (grant && !(canUpgrade && selectedScopes[page] === 'edit')) delete selectedScopes[page];
+          var permission = selectedScopes[page] || (canUpgrade ? null : grant);
+          var checkbox = row.querySelector('input[type="checkbox"]');
+          checkbox.checked = !!permission;
+          checkbox.disabled = !!grant && !canUpgrade;
+          row.classList.toggle('is-selected', !!permission);
+          row.classList.toggle('is-granted', !!grant && !canUpgrade);
+          row.querySelectorAll('.scope-permission button').forEach(function (button) {
+            button.disabled = !!grant && (!canUpgrade || button.dataset.permission === 'view');
+            button.classList.toggle('is-active', button.dataset.permission === (permission || grant));
+            if (button.dataset.permission === 'edit') button.textContent = canUpgrade ? 'Request Edit' : 'Edit';
+          });
+        });
+      }
+
+      function loadCurrentGrants() {
+        return fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (response) { return response.ok ? response.json() : null; })
+          .then(function (me) {
+            currentAccount = me && me.email ? me.email.toLowerCase() : '';
+            if (currentAccount && !requestForm.email.value) requestForm.email.value = currentAccount;
+            grantedPermissions = me && me.grantedPermissions ? me.grantedPermissions : {};
+            refreshScopes();
+          })
+          .catch(function () { currentAccount = ''; grantedPermissions = {}; refreshScopes(); });
+      }
+
+      function setScope(page, permission) {
+        var row = scopesRoot.querySelector('[data-page="' + page + '"]');
+        if (!row) return;
+        if (row.classList.contains('is-granted')) return;
+        if (page === 'prototype' || page === 'schedule-all' || page === 'manufacture-issue-list') permission = 'view';
+        if (page === 'function-tpm' || row.dataset.upgrade === 'true') permission = 'edit';
+        selectedScopes[page] = permission;
+        row.classList.add('is-selected');
+        row.querySelector('input[type="checkbox"]').checked = true;
+        row.querySelectorAll('.scope-permission button').forEach(function (button) {
+          button.classList.toggle('is-active', button.dataset.permission === permission);
+        });
+        refreshScopes();
+      }
+
+      function renderScopes(pages, packages) {
+        scopesRoot.innerHTML = '';
+        var panel = document.createElement('section');
+        panel.className = 'scope-group';
+        (packages || []).forEach(function (pkg) {
+          var row = document.createElement('div');
+          row.className = 'scope-row';
+          row.innerHTML = '<label class="scope-check"><input type="checkbox"><span class="scope-name"></span><span class="scope-package-tag">Package</span></label>';
+          row.querySelector('.scope-name').textContent = pkg.name;
+          row.title = pkg.scopes.map(function (s) { return s.label + ' · ' + s.permission; }).join(' / ');
+          row.querySelector('input').addEventListener('change', function (e) {
+            if (e.target.checked) selectedPackages.set(pkg.id, pkg);
+            else selectedPackages.delete(pkg.id);
+            row.classList.toggle('is-selected', e.target.checked);
+          });
+          panel.appendChild(row);
+        });
+        pages.forEach(function (page) {
+          var row = document.createElement('div');
+          row.className = 'scope-row';
+          row.dataset.page = page[0];
+          row.innerHTML = '<label class="scope-check"><input type="checkbox"><span class="scope-name"></span></label>' +
+            '<div class="scope-permission">' + (page[0] === 'function-tpm' ? '' : '<button type="button" data-permission="view">View</button>') +
+            (page[0] === 'prototype' || page[0] === 'schedule-all' || page[0] === 'manufacture-issue-list' ? '' : '<button type="button" data-permission="edit">Edit</button>') + '</div>';
+          row.querySelector('.scope-name').textContent = page[1];
+          row.querySelector('input').addEventListener('change', function (event) {
+            if (event.target.checked) setScope(page[0], selectedScopes[page[0]] || 'view');
+            else {
+              delete selectedScopes[page[0]];
+              row.classList.remove('is-selected');
+              row.querySelectorAll('.scope-permission button').forEach(function (button) { button.classList.remove('is-active'); });
+              refreshScopes();
+            }
+          });
+          row.querySelectorAll('.scope-permission button').forEach(function (button) {
+            button.addEventListener('click', function () { setScope(page[0], button.dataset.permission); });
+          });
+          panel.appendChild(row);
+        });
+        scopesRoot.appendChild(panel);
+        refreshScopes();
+        if (requestedPage && scopesRoot.querySelector('[data-page="' + requestedPage + '"]')) {
+          setScope(requestedPage, 'view');
+          modal.hidden = false;
+          loadCurrentGrants();
+        }
+      }
+
+      fetch('/api/access-pages', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (response) { return response.json().then(function (payload) { return { ok: response.ok, payload: payload }; }); })
+        .then(function (result) {
+          var pages = result.ok && Array.isArray(result.payload.pages)
+            ? result.payload.pages.map(function (page) { return [page.id, page.label]; })
+            : fallbackPages;
+          renderScopes(pages, result.ok && Array.isArray(result.payload.packages) ? result.payload.packages : []);
+        })
+        .catch(function () { renderScopes(fallbackPages); });
+
+      btnReq.addEventListener('click', function (e) { e.preventDefault(); modal.hidden = false; loadCurrentGrants(); });
+      requestForm.email.addEventListener('input', refreshScopes);
+      modal.querySelector('.modal-backdrop').addEventListener('click', function () { modal.hidden = true; });
+      document.getElementById('modal-close').addEventListener('click', function () { modal.hidden = true; });
+      document.getElementById('request-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var f = e.target;
+        var status = document.getElementById('modal-status');
+        status.className = 'modal-status';
+        status.textContent = 'Submitting...';
+        var packages = Array.from(selectedPackages.values(), function (pkg) {
+          return { id: pkg.id, scopes: pkg.scopes.map(function (s) { return {page:s.page, permission:s.permission}; }) };
+        });
+        var requests = Object.keys(selectedScopes).map(function (page) {
+          return { page: page, permission: selectedScopes[page] };
+        });
+        if (!requests.length && !packages.length) {
+          status.className = 'modal-status err';
+          status.textContent = 'Select at least one page or permission package.';
+          return;
+        }
+        var data = {
+          name: f.name.value, email: f.email.value,
+          department: f.department.value, reason: f.reason.value,
+          requests: requests, packages: packages
+        };
+        fetch('/api/access-requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (res.ok) {
+              status.className = 'modal-status ok';
+              status.textContent = res.j.count === 0 ? 'You already have the selected access.' : 'Access request submitted for review.';
+              f.reset();
+              selectedScopes = {};
+              selectedPackages.clear();
+              scopesRoot.querySelectorAll('.scope-row.is-selected').forEach(function (row) { row.classList.remove('is-selected'); });
+              refreshScopes();
+            } else {
+              status.className = 'modal-status err';
+              status.textContent = res.j.error || 'Submission failed. Please try again.';
+            }
+          })
+          .catch(function () {
+            status.className = 'modal-status err';
+            status.textContent = 'Network error. Please try again.';
+          });
+      });
+    }
+
+    // Subtle staggered fade-in on load
+    var items = document.querySelectorAll('.fade-up');
+    items.forEach(function (el, i) {
+      setTimeout(function () { el.classList.add('is-in'); }, 90 + i * 70);
+    });
+
+    // Ensure the hero video plays (some browsers need a nudge after load)
+    var video = document.querySelector('.video-stage video');
+    if (video) {
+      var play = function () {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () { /* autoplay may be blocked */ });
+      };
+      play();
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) play();
+      });
+    }
+  })();
+</script>
+
+
+
+<script>
+  /* ────────────────────────────────────────────────
+     PDC Program Management — Dynamic Weight 动态字重
+     字母随光标靠近从 wght 400 → 900 平滑加粗
+     ──────────────────────────────────────────────── */
+  (function () {
+    var el = document.getElementById("weight-title");
+    if (!el) return;
+    var TEXT = "PDC Program Management";
+    var FROM = 400, TO = 900;   // 字重轴区间
+    var REACH = 200;            // strength 25 → 800 * 25%
+    var TAU = 0.3;              // 过渡时长(缓动速率)
+    var letters = [], factors = [], mouse = { x: -99999, y: -99999 }, last = 0;
+
+    function build() {
+      // 字号自适应:单行放不下时按容器宽度循环收缩,确保不溢出到右侧
+      var size = 52;
+      var maxW = el.clientWidth * 0.95;
+      if (!maxW || maxW <= 0) {
+        var parentW = el.parentNode ? el.parentNode.getBoundingClientRect().width : 0;
+        maxW = (parentW * 0.95) || 500;
+      }
+      var probe = document.createElement("span");
+      probe.style.cssText =
+        'font-family:"InterVariable",sans-serif;font-size:' + size +
+        'px;font-variation-settings:"wght" 400;visibility:hidden;position:absolute;white-space:nowrap;';
+      probe.textContent = TEXT;
+      document.body.appendChild(probe);
+      var w = probe.getBoundingClientRect().width;
+      var guard = 0;
+      while (w > maxW && guard < 8) {
+        size = Math.max(24, Math.floor((size * maxW) / w));
+        probe.style.fontSize = size + "px";
+        w = probe.getBoundingClientRect().width;
+        guard++;
+      }
+      document.body.removeChild(probe);
+      el.style.fontSize = size + "px";
+
+      // 按词拆分字母,逐个建 span(空格保留)
+      el.textContent = "";
+      letters = [];
+      factors = [];
+      var words = TEXT.split(" ");
+      for (var wi = 0; wi < words.length; wi++) {
+        var chars = words[wi].split("");
+        for (var ci = 0; ci < chars.length; ci++) {
+          var s = document.createElement("span");
+          s.className = "wt-letter";
+          s.textContent = chars[ci];
+          s.style.fontVariationSettings = "'wght' " + FROM;
+          el.appendChild(s);
+          letters.push(s);
+          factors.push(0);
+        }
+        if (wi < words.length - 1) {
+          var sp = document.createElement("span");
+          sp.className = "wt-letter";
+          sp.innerHTML = "&nbsp;";
+          el.appendChild(sp);
+          letters.push(sp);
+          factors.push(0);
+        }
+      }
+    }
+
+    // 暴露给登录流程:左栏收窄后重新测宽收缩标题
+    window.__reflowTitle = build;
+
+    function loop(now) {
+      var dt = Math.min(0.1, (now - (last || now)) / 1000);
+      last = now;
+      var a = 1 - Math.exp(-dt / TAU);   // 指数缓动系数
+      var rect = el.getBoundingClientRect();
+      for (var i = 0; i < letters.length; i++) {
+        var lr = letters[i].getBoundingClientRect();
+        var cx = lr.left + lr.width / 2 - rect.left;
+        var cy = lr.top + lr.height / 2 - rect.top;
+        var dx = mouse.x - cx, dy = mouse.y - cy;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        var target = Math.max(0, Math.min(1, 1 - dist / REACH));
+        var f = factors[i] + (target - factors[i]) * a;
+        factors[i] = f;
+        var wght = Math.round(FROM + (TO - FROM) * f);
+        letters[i].style.fontVariationSettings = "'wght' " + wght;
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("mousemove", function (e) {
+      var r = el.getBoundingClientRect();
+      mouse.x = e.clientX - r.left;
+      mouse.y = e.clientY - r.top;
+    });
+
+    // 等可变字体就绪后再渲染,保证测宽与 wght 生效
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('52px "InterVariable"').then(build);
+      document.fonts.ready.then(function () { if (!letters.length) build(); });
+    } else {
+      build();
+    }
+    requestAnimationFrame(loop);
+  })();
+</script>
+
+<script>
+  /* --- 顶部导航:Home / Database / Function / Toolbox / Swift AI / Admin --- */
+  (function () {
+    var GROUPS = [
+      { label: 'Database', items: [
+        { label: 'Roadmap', path: '/roadmap' }, { label: 'Product Status', path: '/schedule' },
+        { label: 'Schedule', path: '/schedule-all' }, { label: 'Resource', path: '/resource' }, { label: 'Prototype', path: '/prototype' },
+        { label: 'Development', path: '/development' },
+        { label: 'Manufacture Issue List', path: '/manufacture-issue-list' }, { label: 'Component', path: '/component' },
+        { label: 'Tech Exchange', path: '/function/tpm/tech-exchange' },
+        { label: 'Topic Sharing', path: '/topic-sharing' }, { label: 'Fupan', path: '/fupan' } ] },
+      { label: 'Function', items: [
+        { label: 'TPM', path: '/function/tpm' },
+        { label: 'ME', path: '/function/me' }, { label: 'BB', path: '/function/bb' },
+        { label: 'RF', path: '/function/rf' }, { label: 'ANT', path: '/function/ant' },
+        { label: 'Audio', path: '/function/audio' }, { label: 'SE', path: '/function/se' } ] },
+      { label: 'Toolbox', items: [
+        { label: 'Schedule Generator', path: '/toolbox/schedule-generate' },
+        { label: 'TPM Tools', path: '/toolbox/automation' },
+        { label: 'Process', path: '/toolbox/process' }, { label: 'Template', path: '/toolbox/template' },
+        { label: 'Checklist', path: '/toolbox/checklist' }, { label: 'Guidance', path: '/toolbox/guidance' },
+        { label: 'Big Rule', path: '/toolbox/big-rule' }, { label: 'Others', path: '/toolbox/others' } ] },
+    ];
+    var container = document.getElementById('lnd-nav-groups');
+    if (!container) return;
+    var pill = document.getElementById('lnd-nav-pill');
+    var home = container.querySelector('.lnd-nav-home');
+    GROUPS.forEach(function (g) {
+      var group = document.createElement('div');
+      group.className = 'lnd-nav-group';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lnd-nav-btn';
+      btn.textContent = g.label;
+      var menu = document.createElement('div');
+      menu.className = 'lnd-nav-menu';
+      if (g.label === 'Function') menu.id = 'landing-function-menu';
+      g.items.forEach(function (it) {
+        var a = document.createElement('a');
+        a.href = it.path;
+        a.textContent = it.label;
+        menu.appendChild(a);
+      });
+      group.appendChild(btn);
+      group.appendChild(menu);
+      container.appendChild(group);
+    });
+    var groups = Array.prototype.slice.call(container.querySelectorAll('.lnd-nav-group'));
+    function navTargets() {
+      return Array.prototype.slice.call(container.querySelectorAll('.lnd-nav-btn'));
+    }
+    function movePill(target) {
+      if (!pill || !target) return;
+      navTargets().forEach(function (item) { item.classList.toggle('pill-target', item === target); });
+      var containerRect = container.getBoundingClientRect();
+      var targetRect = target.getBoundingClientRect();
+      pill.style.width = targetRect.width + 'px';
+      pill.style.transform = 'translateX(' + (targetRect.left - containerRect.left) + 'px)';
+    }
+    function restorePill() { movePill(home); }
+    function closeAll(except) {
+      groups.forEach(function (g) { if (g !== except) g.classList.remove('open'); });
+    }
+    groups.forEach(function (g) {
+      var btn = g.querySelector('.lnd-nav-btn');
+      var openedByHover = false;
+      btn.addEventListener('click', function () {
+        var close = g.classList.contains('open') && !openedByHover;
+        closeAll();
+        if (!close) g.classList.add('open');
+        openedByHover = false;
+      });
+      g.addEventListener('pointerenter', function (event) {
+        if (event.pointerType !== 'mouse') return;
+        if (!g.classList.contains('open')) {
+          closeAll();
+          g.classList.add('open');
+          openedByHover = true;
+        }
+        movePill(btn);
+      });
+      g.addEventListener('pointerleave', function (event) {
+        if (event.pointerType === 'mouse') g.classList.remove('open');
+      });
+    });
+    if (home) home.addEventListener('mouseenter', function () { closeAll(); movePill(home); });
+    container.addEventListener('pointerleave', function (event) { if (event.pointerType === 'mouse') { closeAll(); restorePill(); } });
+    document.addEventListener('mousedown', function (e) {
+      if (!container.contains(e.target)) closeAll();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeAll();
+    });
+    function bindAuxHover(item) {
+      item.addEventListener('mouseenter', function () { closeAll(); movePill(item); });
+    }
+    function addAdmin() {
+      var admin = document.createElement('a');
+      admin.className = 'lnd-nav-btn';
+      admin.href = '/admin';
+      admin.textContent = 'Admin';
+      bindAuxHover(admin);
+      container.appendChild(admin);
+      return admin;
+    }
+    function loadAdminBadge(admin, canAdmin) {
+      if (canAdmin !== true) return;
+      fetch('/api/admin/access-requests', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (payload) {
+          var rows = payload && Array.isArray(payload.requests) ? payload.requests : [];
+          var count = rows.filter(function (item) { return item.status === 'Pending'; }).length;
+          if (!count) return;
+          var badge = document.createElement('span');
+          badge.className = 'lnd-nav-badge';
+          badge.setAttribute('aria-label', count + ' pending requests');
+          badge.textContent = count > 99 ? '99+' : String(count);
+          admin.appendChild(badge);
+        })
+        .catch(function () {});
+    }
+    function addSwiftAi() {
+      var ai = document.createElement('a');
+      ai.href = '/ai-assistant';
+      ai.target = '_blank';
+      ai.rel = 'noopener noreferrer';
+      ai.className = 'lnd-nav-btn';
+      ai.textContent = 'Swift AI';
+      bindAuxHover(ai);
+      container.appendChild(ai);
+    }
+    addSwiftAi();
+    var admin = addAdmin();
+    fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (me) {
+        if (!me) return;
+        loadAdminBadge(admin, me.canAdmin);
+        requestAnimationFrame(restorePill);
+      })
+      .catch(function () {});
+    window.addEventListener('resize', restorePill);
+    requestAnimationFrame(restorePill);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+.automation-workspace .tool-skeleton { pointer-events: none; box-shadow: none; animation: none; }
+.automation-workspace .tool-skeleton .tool-cover { background: #edf1f6; }
+.automation-workspace .tool-skeleton .tool-card-copy { min-height: 140px; }
+.automation-workspace .tool-skeleton i { display: block; height: 10px; width: 85%; margin: 12px 0; border-radius: 5px; background: #edf1f6; }
+.automation-workspace .tool-skeleton i:first-child { width: 45%; }
+.automation-workspace .tool-skeleton i:last-child { width: 65%; }

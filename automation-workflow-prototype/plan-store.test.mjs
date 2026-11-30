@@ -1,0 +1,13 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { validateTasks, encodeTasks, decodeRows } from './plan-store.mjs';
+const task = { id: 'test-1', parentId: '', name: '测试计划', startDate: '2026-10-31', endDate: '2026-11-15', progress: 35, owner: 'QA', notes: 'test' };
+test('dates and percentages roundtrip', () => assert.deepEqual(decodeRows(encodeTasks([task])), [task]));
+test('reject reversed dates', () => assert.throws(() => validateTasks([{ ...task, endDate: '2026-10-01' }])));
+test('reject invalid date', () => assert.throws(() => validateTasks([{ ...task, startDate: '2026-02-30' }])));
+test('reject progress outside 0-100', () => assert.throws(() => validateTasks([{ ...task, progress: 101 }])));
+test('reject duplicate identifiers', () => assert.throws(() => validateTasks([task, task])));
+test('reject orphan child', () => assert.throws(() => validateTasks([{ ...task, parentId: 'missing' }])));
+test('reject subtask outside parent dates', () => assert.throws(() => validateTasks([task, { ...task, id: 'child', parentId: task.id, endDate: '2026-12-01' }])));
+test('reject schema mismatch', () => assert.throws(() => decodeRows([['unrelated data']])));
+test('empty sheet remains empty', () => assert.deepEqual(decodeRows([]), []));

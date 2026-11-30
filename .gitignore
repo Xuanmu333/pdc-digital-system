@@ -1,0 +1,31 @@
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+!.env.local.example
+*.pem
+*.key
+reasonix.toml
+scripts/deploy.env
+
+# Dependencies, build output and caches
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+*.log
+.DS_Store
+__pycache__/
+.vercel/
+.tools/
+.reasonix/
+.hyperframes/
+
+# Local uploads and business-data backups
+.automation-uploads/
+.uploads/
+/数据备份/

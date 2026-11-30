@@ -1,0 +1,10 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { validateTools, encodeTools, decodeTools, safeURL } from './tool-store.mjs';
+const tool = {id:'tool-1',name:'Report Studio',summary:'Weekly reports',description:'A description',category:'Reporting',status:'Pilot',owner:'PMO',tags:'reports, weekly',url:'https://example.com',cover:'',workstreamIds:['plan-1','plan-2']};
+test('tool fields and multiple workstream links roundtrip',()=>assert.deepEqual(decodeTools(encodeTools([tool])),[tool]));
+test('reject unsafe links and image URLs',()=>{for(const url of ['javascript:alert(1)','data:text/html,test','https://user:password@example.com']){assert.equal(safeURL(url),false);assert.throws(()=>validateTools([{...tool,cover:url}]))}});
+test('reject missing descriptions, unknown stages and duplicate IDs',()=>{assert.throws(()=>validateTools([{...tool,summary:' '}])) ;assert.throws(()=>validateTools([{...tool,status:'Unknown'}]));assert.throws(()=>validateTools([tool,tool]))});
+test('reject invalid or corrupt workstream links',()=>{assert.throws(()=>validateTools([{...tool,workstreamIds:'plan-1'}]));const rows=encodeTools([tool]);rows[1][10]='invalid';assert.throws(()=>decodeTools(rows))});
+test('reject schema changes and preserve empty sheets',()=>{assert.deepEqual(decodeTools([]),[]);assert.throws(()=>decodeTools([['Name']]))});
+test('treat formula-like descriptions as strings',()=>assert.equal(encodeTools([{...tool,summary:'=SUM(A1:A5)'}])[1][2],'=SUM(A1:A5)'));

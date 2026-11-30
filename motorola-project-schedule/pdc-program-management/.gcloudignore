@@ -1,0 +1,7 @@
+#!include:.gitignore
+.env.local.example
+
+# Local review artifacts are not part of the deployed application.
+design-qa-assets/
+design-qa.md
+tests/
